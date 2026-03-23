@@ -341,7 +341,7 @@ use {
     solana_native_token::LAMPORTS_PER_SOL,
     solana_nonce::{state::DurableNonce, NONCED_TX_MARKER_IX_INDEX},
     solana_program_runtime::{
-        invoke_context::{BuiltinFunctionWithContext, EnvironmentConfig, InvokeContext},
+        invoke_context::{BuiltinFunctionWithContext, EnvironmentConfig},
         loaded_programs::{LoadProgramMetrics, ProgramCacheEntry},
         solana_sbpf::program::BuiltinFunction,
     },
@@ -407,6 +407,10 @@ pub struct LiteSVM {
     /// context, detailed timings, etc.
     #[cfg(feature = "invocation-inspect-callback")]
     invocation_inspect_callback: Arc<dyn InvocationInspectCallback>,
+    /// Per-top-level-instruction callback, fired before and after each
+    /// instruction within a transaction.
+    #[cfg(feature = "instruction-inspect-callback")]
+    instruction_inspect_callback: Arc<dyn InstructionInspectCallback>,
     /// Dictates whether or not register tracing was enabled.
     /// Provided as input to the invocation inspect callback for potential
     /// register trace consumption.
@@ -448,6 +452,8 @@ impl LiteSVM {
             enable_register_tracing: _enable_register_tracing,
             #[cfg(feature = "invocation-inspect-callback")]
             invocation_inspect_callback: Arc::new(EmptyInvocationInspectCallback {}),
+            #[cfg(feature = "instruction-inspect-callback")]
+            instruction_inspect_callback: Arc::new(EmptyInstructionInspectCallback {}),
         };
 
         #[cfg(feature = "register-tracing")]
@@ -1226,6 +1232,8 @@ impl LiteSVM {
                     &mut invoke_context,
                     &mut ExecuteTimings::default(),
                     &mut accumulated_consume_units,
+                    #[cfg(feature = "instruction-inspect-callback")]
+                    self.instruction_inspect_callback.as_ref(),
                 )
                 .map(|_| ());
 
@@ -1640,6 +1648,14 @@ impl LiteSVM {
         self.invocation_inspect_callback = Arc::new(callback);
     }
 
+    #[cfg(feature = "instruction-inspect-callback")]
+    pub fn set_instruction_inspect_callback<C: InstructionInspectCallback + 'static>(
+        &mut self,
+        callback: C,
+    ) {
+        self.instruction_inspect_callback = Arc::new(callback);
+    }
+
     /// Registers a custom syscall in both program runtime environments (v1 and v2).
     ///
     /// **Must be called after `with_builtins()`** (which recreates the environments
@@ -1869,6 +1885,20 @@ impl InvocationInspectCallback for EmptyInvocationInspectCallback {
 
     fn after_invocation(&self, _: &LiteSVM, _: &InvokeContext, _enable_register_tracing: bool) {}
 }
+
+pub use solana_program_runtime::invoke_context::InvokeContext;
+
+#[cfg(feature = "instruction-inspect-callback")]
+pub trait InstructionInspectCallback: Send + Sync {
+    fn before_instruction(&self, _invoke_context: &InvokeContext) {}
+    fn after_instruction(&self, _invoke_context: &InvokeContext) {}
+}
+
+#[cfg(feature = "instruction-inspect-callback")]
+pub struct EmptyInstructionInspectCallback;
+
+#[cfg(feature = "instruction-inspect-callback")]
+impl InstructionInspectCallback for EmptyInstructionInspectCallback {}
 
 #[cfg(test)]
 mod tests {

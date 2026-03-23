@@ -11,6 +11,7 @@ readme = "../../README.md"
 [features]
 internal-test = []
 invocation-inspect-callback = []
+instruction-inspect-callback = []
 nodejs-internal = ["dep:qualifier_attr"]
 hashbrown = ["dep:hashbrown"]
 serde = []
@@ -35,7 +36,6 @@ log.workspace = true
 qualifier_attr = { workspace = true, optional = true }
 serde.workspace = true
 solana-account.workspace = true
-solana-address.workspace = true
 solana-address-lookup-table-interface = { workspace = true, features = [
     "bincode",
     "bytemuck",
@@ -64,6 +64,7 @@ solana-native-token.workspace = true
 solana-nonce.workspace = true
 solana-nonce-account.workspace = true
 solana-precompile-error.workspace = true
+solana-program-entrypoint.workspace = true
 solana-program-error.workspace = true
 solana-program-runtime.workspace = true
 solana-rent.workspace = true
@@ -88,6 +89,7 @@ solana-transaction-error.workspace = true
 thiserror.workspace = true
 sha2 = { workspace = true, optional = true }
 hex = { workspace = true, optional = true }
+solana-address.workspace = true
 
 [dev-dependencies]
 criterion.workspace = true

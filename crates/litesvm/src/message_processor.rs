@@ -17,6 +17,8 @@ pub(crate) fn process_message<'ix_data>(
     invoke_context: &mut InvokeContext<'_, 'ix_data>,
     execute_timings: &mut ExecuteTimings,
     accumulated_consumed_units: &mut u64,
+    #[cfg(feature = "instruction-inspect-callback")]
+    callback: &dyn crate::InstructionInspectCallback,
 ) -> Result<(), TransactionError> {
     debug_assert_eq!(program_indices.len(), message.num_instructions());
     for (top_level_instruction_index, ((program_id, instruction), program_account_index)) in message
@@ -35,6 +37,9 @@ pub(crate) fn process_message<'ix_data>(
                 TransactionError::InstructionError(top_level_instruction_index as u8, err)
             })?;
 
+        #[cfg(feature = "instruction-inspect-callback")]
+        callback.before_instruction(invoke_context);
+
         let mut compute_units_consumed = 0;
         let result = if invoke_context.is_precompile(program_id) {
             invoke_context.process_precompile(
@@ -45,6 +50,9 @@ pub(crate) fn process_message<'ix_data>(
         } else {
             invoke_context.process_instruction(&mut compute_units_consumed, execute_timings)
         };
+
+        #[cfg(feature = "instruction-inspect-callback")]
+        callback.after_instruction(invoke_context);
 
         *accumulated_consumed_units =
             accumulated_consumed_units.saturating_add(compute_units_consumed);
