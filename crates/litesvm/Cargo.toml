@@ -36,6 +36,7 @@ log.workspace = true
 qualifier_attr = { workspace = true, optional = true }
 serde.workspace = true
 solana-account.workspace = true
+solana-address.workspace = true
 solana-address-lookup-table-interface = { workspace = true, features = [
     "bincode",
     "bytemuck",
@@ -89,7 +90,6 @@ solana-transaction-error.workspace = true
 thiserror.workspace = true
 sha2 = { workspace = true, optional = true }
 hex = { workspace = true, optional = true }
-solana-address.workspace = true
 
 [dev-dependencies]
 criterion.workspace = true
